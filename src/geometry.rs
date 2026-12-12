@@ -223,8 +223,9 @@ impl Polyline {
     }
 
     /// Nearest point on the polyline to `point`, with its arc length and signed
-    /// lateral offset. Nearest is by full 3D distance; the offset is measured in
-    /// the ground plane against the containing segment's direction. A point
+    /// lateral offset. Nearest is by full 3D distance, compared in `f64`; the
+    /// offset is measured in the ground plane against the containing
+    /// segment's direction. A point
     /// that is not finite has no nearest point: its `s` and `offset` are NaN.
     pub fn project(&self, point: Point) -> Projection {
         self.project_segments(point, 0..self.points.len() - 1)
@@ -248,7 +249,7 @@ impl Polyline {
                 ..best
             };
         }
-        let mut best_dist = f32::INFINITY;
+        let mut best_dist = f64::INFINITY;
         for i in segments {
             let a = self.points[i];
             let ab = self.points[i + 1] - a;
@@ -258,7 +259,7 @@ impl Polyline {
             }
             let t = ((point - a).dot(ab) / len2).clamp(0.0, 1.0);
             let closest = a + ab * t;
-            let dist = (point - closest).length_squared();
+            let dist = point.distance_squared_f64(closest);
             if dist < best_dist {
                 best_dist = dist;
                 let heading = horizontal(ab).normalize_or_zero();
