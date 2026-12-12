@@ -37,6 +37,9 @@
 - A file with a `<!DOCTYPE>` loads, and its internal entities expand.
   Before, it failed with "XML with DTD detected". External entities never
   load, and an entity that expands to more than 255 others fails the load.
+- A document whose root isn't `<OpenDRIVE>` fails with
+  `ImportError::Malformed`. Before, an `<OpenScenario>` holding `<road>`s
+  loaded as a map. esmini and libOpenDRIVE also require the root.
 
 ### Tooling
 

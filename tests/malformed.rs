@@ -81,6 +81,23 @@ fn a_doctype_loads_and_an_entity_bomb_is_an_error() {
 }
 
 #[test]
+fn a_root_other_than_opendrive_is_an_error() {
+    let road = r#"<road id="1" length="50" junction="-1"><planView>
+        <geometry s="0" x="0" y="0" hdg="0" length="50"><line/></geometry></planView>
+        <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+        <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+        </right></laneSection></lanes></road>"#;
+    let err = load_str(&format!("<OpenScenario>{road}</OpenScenario>")).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "malformed OpenDRIVE: the root element is <OpenScenario>, not <OpenDRIVE>"
+    );
+    let namespaced =
+        format!(r#"<OpenDRIVE xmlns="http://code.asam.net/opendrive">{road}</OpenDRIVE>"#);
+    assert!(load_str(&namespaced).is_ok());
+}
+
+#[test]
 fn a_road_with_no_geometry_is_skipped_rather_than_panicking() {
     // One unusable road must not cost the other 233 in a city export.
     let net = fixture("no_geometry.xodr");
