@@ -26,6 +26,9 @@
 - A lane section too short for an `f32` to keep its ends apart bakes no
   lanes, as one under 1 mm long doesn't. At 450 km from the origin that is
   11 cm. Before, a 4 mm section there baked lanes of length 0.
+- A road's lane section is found by binary search. Before, each lookup
+  scanned every section, so `road_position` on a road of 20,000 sections
+  took 134 ms.
 
 ### Tooling
 

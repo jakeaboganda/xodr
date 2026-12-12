@@ -1243,22 +1243,25 @@ impl Road {
     }
 
     /// The lane section with this index among the road's `<laneSection>`s.
+    /// A binary search, as `sections` are in index order.
     pub(crate) fn section(&self, index: usize) -> Option<&RoadSection> {
-        self.sections.iter().find(|section| section.index == index)
+        let i = self
+            .sections
+            .binary_search_by_key(&index, |section| section.index)
+            .ok()?;
+        self.sections.get(i)
     }
 
     /// The permanent layer's lane section at `s`. On a boundary, the one
-    /// starting there. The permanent layer defines the surface.
+    /// starting there. The permanent layer defines the surface. A binary
+    /// search, as its sections come first, in order of `s`.
     pub(crate) fn section_at(&self, s: f64) -> Option<&RoadSection> {
-        let mut permanent = self
+        let count = self
             .sections
-            .iter()
-            .filter(|section| section.layer == Layer::Permanent);
-        permanent
-            .clone()
-            .rev()
-            .find(|section| section.start <= s + 1e-9)
-            .or(permanent.next())
+            .partition_point(|section| section.layer == Layer::Permanent);
+        let permanent = &self.sections[..count];
+        let after = permanent.partition_point(|section| section.start <= s + 1e-9);
+        permanent.get(after.saturating_sub(1))
     }
 
     /// The lane section of `layer` that covers `s`, if there is one. On a

@@ -1155,7 +1155,7 @@ impl RoadNetwork {
         let lane = &self.lanes[*lane];
         let at = self.road_lanes.get(&lane.id)?;
         let road = self.road(at.road)?;
-        let section = road.sections.iter().find(|sec| sec.index == at.section)?;
+        let section = road.section(at.section)?;
         let (projection, _) = self.lane_reach(lane, segments, point);
         let (k, f) = lane.center.locate(projection.s);
         let (from, to) = (*section.stations.get(k)?, *section.stations.get(k + 1)?);
