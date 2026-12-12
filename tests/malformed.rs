@@ -675,6 +675,27 @@ fn a_file_whose_lanes_add_up_past_the_budget_skips_the_roads_past_it() {
 }
 
 #[test]
+fn a_lane_that_bakes_past_the_budget_skips_its_road() {
+    let road = |id: u32, c: &str| {
+        format!(
+            r#"<road id="{id}" length="50" junction="-1"><planView>
+            <geometry s="0" x="0" y="{id}0" hdg="0" length="50"><line/></geometry></planView>
+            <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+            <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="{c}" d="0"/></lane>
+            </right></laneSection></lanes></road>"#
+        )
+    };
+    let xodr = format!(
+        "<OpenDRIVE><header/>{}{}</OpenDRIVE>",
+        road(1, "1e9"),
+        road(2, "0")
+    );
+    let (net, prov) = load_str_with_provenance(&xodr).unwrap();
+    assert_eq!(net.lanes().len(), 1);
+    assert_eq!(prov.warnings, [skipped("1", RoadSkipReason::MapTooLarge)]);
+}
+
+#[test]
 fn a_negative_road_length_is_skipped_not_a_panic() {
     let xodr = r#"<OpenDRIVE><header/><road id="1" length="-1" junction="-1"><planView>
         <geometry s="0" x="0" y="0" hdg="0" length="20"><line/></geometry></planView>

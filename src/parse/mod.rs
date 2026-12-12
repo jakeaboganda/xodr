@@ -734,11 +734,18 @@ fn bake(xml: &str, mut warnings: Vec<Warning>) -> Result<(RoadNetwork, Provenanc
         let cost = lane_length(road, length);
         let parsed = match cost > length_left {
             true => Err(RoadSkipReason::MapTooLarge),
-            false => parse_road(road, &grids, &mut lanes, &mut structures, &mut topo),
+            false => parse_road(
+                road,
+                &grids,
+                length_left,
+                &mut lanes,
+                &mut structures,
+                &mut topo,
+            ),
         };
         match parsed {
             Ok(mut baked) => {
-                length_left -= cost;
+                length_left -= cost.max(baked.lane_length);
                 for node in child(road, "surface")
                     .into_iter()
                     .flat_map(|n| n.children())
@@ -1896,6 +1903,7 @@ fn geo_reference(root: roxmltree::Node) -> GeoReference {
 fn parse_road(
     road: roxmltree::Node,
     grids: &Grids,
+    budget: f64,
     out: &mut Vec<Lane>,
     structures: &mut Structures,
     topo: &mut Topology,
@@ -1998,11 +2006,21 @@ fn parse_road(
         types: properties::road_types(road),
         defs: Vec::new(),
         warnings,
+        lane_length: 0.0,
     };
     let (lanes_before, metas_before, next_before) = (out.len(), topo.metas.len(), topo.next_id);
     let info_before = topo.roads.remove(&baked.road.od_id);
     bake_lanes(road, &mut baked, out, topo);
-    if !out[lanes_before..].iter().all(finite) {
+    let new = &out[lanes_before..];
+    baked.lane_length = new.iter().map(|l| f64::from(l.center.length())).sum();
+    let skip = if !new.iter().all(finite) {
+        Some(RoadSkipReason::OutOfRange)
+    } else if baked.lane_length > budget {
+        Some(RoadSkipReason::MapTooLarge)
+    } else {
+        None
+    };
+    if let Some(reason) = skip {
         out.truncate(lanes_before);
         topo.metas.truncate(metas_before);
         topo.next_id = next_before;
@@ -2011,7 +2029,7 @@ fn parse_road(
             Some(info) => topo.roads.insert(baked.road.od_id.clone(), info),
             None => topo.roads.remove(&baked.road.od_id),
         };
-        return Err(RoadSkipReason::OutOfRange);
+        return Err(reason);
     }
     if let Some(objects_node) = child(road, "objects") {
         place_structures(
@@ -2137,7 +2155,8 @@ fn finite(lane: &Lane) -> bool {
 
 /// The most lane and road CRG one load bakes, in metres: each lane's length
 /// and each road `<CRG>`'s stretch, a metre of which counts as eight, summed
-/// over the file. It is 2,000 km, about six times the lanes of the largest
+/// over the file. A lane counts as long as it bakes, or as its section if
+/// that is longer. It is 2,000 km, about six times the lanes of the largest
 /// real map the crate is tried on. The crate samples each every few
 /// centimetres to metres, so a small broken file that repeats a long road's
 /// lanes or CRG records would otherwise need more memory than any machine
@@ -2453,6 +2472,8 @@ struct BakedRoad {
     defs: Vec<SectionDef>,
     /// What reading the road itself found wrong.
     warnings: Vec<Warning>,
+    /// The length of its baked lanes, summed.
+    lane_length: f64,
 }
 
 impl BakedRoad {
