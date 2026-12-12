@@ -713,7 +713,7 @@ fn bake(xml: &str, mut warnings: Vec<Warning>) -> Result<(RoadNetwork, Provenanc
             "elements nested more than {MAX_DEPTH} deep"
         )));
     }
-    let doc = roxmltree::Document::parse(xml)?;
+    let doc = parse_xml(xml)?;
     let root = doc.root_element();
     if let Some(unique) = without_repeated_junctions(xml, root, &mut warnings) {
         return bake(&unique, warnings);
@@ -1136,6 +1136,17 @@ fn object_crgs(
             object.surface
         })
         .collect()
+}
+
+/// Parse `xml`, with its DTD if it has one. `roxmltree` resolves no
+/// external entity and refuses a reference that expands to more than 255
+/// others, so a DTD can neither read files nor blow up.
+fn parse_xml(xml: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
+    let options = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..roxmltree::ParsingOptions::default()
+    };
+    roxmltree::Document::parse_with_options(xml, options)
 }
 
 /// The deepest the crate lets elements nest. The XML parser recurses once

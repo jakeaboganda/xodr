@@ -67,6 +67,8 @@ xodr = { version = "0.8", features = ["serde"] }
   only if nothing yields a lane.
 - Non-finite numbers, such as `NaN` or `1e400`, are rejected as they're
   read.
+- A `<!DOCTYPE>` is read. Its internal entities expand, external ones never
+  load, and one that expands to more than 255 others fails the load.
 - Caps bound memory on hostile files:
 
   | Cap | Limit |

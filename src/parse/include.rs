@@ -3,7 +3,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use super::{deeper_than, sanitize, IncludeProblem, Warning, MAX_DEPTH as MAX_NESTING};
+use super::{deeper_than, parse_xml, sanitize, IncludeProblem, Warning, MAX_DEPTH as MAX_NESTING};
 
 /// How deep includes may nest, a file including a file and so on.
 const MAX_DEPTH: usize = 8;
@@ -48,7 +48,7 @@ fn expand_in(
     if deeper_than(xml, MAX_NESTING) {
         return None;
     }
-    let doc = roxmltree::Document::parse(xml).ok()?;
+    let doc = parse_xml(xml).ok()?;
     let includes: Vec<roxmltree::Node> = doc
         .descendants()
         .filter(|n| n.has_tag_name("include") && n.parent_element().is_some())
@@ -132,7 +132,7 @@ fn one(
 
 /// What `xml`'s root holds, between its tags, if its root is a `tag`.
 fn contents(xml: &str, tag: &str) -> Option<String> {
-    let doc = roxmltree::Document::parse(xml).ok()?;
+    let doc = parse_xml(xml).ok()?;
     let root = doc.root_element();
     if root.tag_name().name() != tag {
         return None;
