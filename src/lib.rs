@@ -195,8 +195,9 @@
 //! Links and junctions resolve into a lane graph in the direction traffic
 //! drives. A successor is a lane you can drive into from this lane's exit end.
 //! A lane section under 1 mm long, which many exporters write at a road's end,
-//! bakes no lanes, and links step over it. A `<laneSection>` without `s` starts
-//! at 0.
+//! bakes no lanes, and links step over it. So does one too short for an `f32`
+//! to keep its ends apart, which is 11 cm at 450 km from the origin. A
+//! `<laneSection>` without `s` starts at 0.
 //!
 //! A `<laneSection singleSide="true">` gives only the sides it has elements
 //! for. The spec doesn't say what the other sides do. The crate carries them on
@@ -1055,8 +1056,8 @@
 //! every kind. The crate prints nothing.
 //!
 //! Two drops raise no warning, since exporters write them and nothing is lost:
-//! a lane section under 1 mm long inside its road, and a road mark at or past
-//! its section's end.
+//! a lane section under 1 mm long inside its road, or too short for an `f32`
+//! where it lies, and a road mark at or past its section's end.
 //!
 //! # Importer contract
 //!

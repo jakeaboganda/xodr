@@ -17,6 +17,9 @@
 - An object with a size or offset too large for an `f32`, such as
   `width="1e308"`, is dropped with `Warning::ObjectDropped`. Before, every
   vertex of its object mesh was infinite.
+- A lane section too short for an `f32` to keep its ends apart bakes no
+  lanes, as one under 1 mm long doesn't. At 450 km from the origin that is
+  11 cm. Before, a 4 mm section there baked lanes of length 0.
 
 ### Tooling
 

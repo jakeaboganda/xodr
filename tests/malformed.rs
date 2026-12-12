@@ -741,6 +741,52 @@ fn an_object_too_large_for_an_f32_is_dropped() {
 }
 
 #[test]
+fn a_lane_section_too_short_for_an_f32_far_from_the_origin_bakes_no_lanes() {
+    let at = |x: f64| {
+        let section = |s: f64| {
+            format!(
+                r#"<laneSection s="{s}"><center><lane id="0" type="none"/></center><right>
+                <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+                </right></laneSection>"#
+            )
+        };
+        let xodr = format!(
+            r#"<OpenDRIVE><header/><road id="1" length="50" junction="-1"><planView>
+            <geometry s="0" x="{x}" y="0" hdg="0" length="50"><line/></geometry></planView>
+            <lanes>{}{}</lanes></road></OpenDRIVE>"#,
+            section(0.0),
+            section(49.996)
+        );
+        load_str(&xodr).unwrap()
+    };
+    assert_eq!(at(0.0).lanes().len(), 2);
+    let far = at(450_000.0);
+    assert_eq!(far.lanes().len(), 1);
+    assert!(far.lanes()[0].center.length() > 49.0);
+}
+
+#[test]
+fn a_road_out_of_f32_range_is_skipped_rather_than_kept_without_lanes() {
+    let road = |id: u32, x: &str| {
+        format!(
+            r#"<road id="{id}" length="50" junction="-1"><planView>
+            <geometry s="0" x="{x}" y="0" hdg="0" length="50"><line/></geometry></planView>
+            <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+            <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+            </right></laneSection></lanes></road>"#
+        )
+    };
+    let xodr = format!(
+        "<OpenDRIVE>{}{}</OpenDRIVE>",
+        road(1, "1e300"),
+        road(2, "0")
+    );
+    let (net, prov) = load_str_with_provenance(&xodr).unwrap();
+    assert_eq!(net.roads().len(), 1);
+    assert_eq!(prov.warnings, [skipped("1", RoadSkipReason::OutOfRange)]);
+}
+
+#[test]
 fn a_negative_road_length_is_skipped_not_a_panic() {
     let xodr = r#"<OpenDRIVE><header/><road id="1" length="-1" junction="-1"><planView>
         <geometry s="0" x="0" y="0" hdg="0" length="20"><line/></geometry></planView>

@@ -15,9 +15,9 @@ use crate::coords::{Point, Vector};
 use crate::crg::Stretch;
 use crate::object::orient;
 use crate::road::{
-    active, along, height_at, is_valid, side_borders, side_heights, CrossSection, Crossfall, Cubic,
-    GeomRec, GeomShape, Ground, HeightDef, LaneBorders, LaneExtent, LaneGeom, Lateral, Road,
-    RoadId, RoadSection, ShapeProfile, Strip, TrafficRule, Validity,
+    active, along, geom_at, height_at, is_valid, side_borders, side_heights, CrossSection,
+    Crossfall, Cubic, GeomRec, GeomShape, Ground, HeightDef, LaneBorders, LaneExtent, LaneGeom,
+    Lateral, Road, RoadId, RoadSection, ShapeProfile, Strip, TrafficRule, Validity,
 };
 use crate::{
     Border, ControllerId, Corner, Coverage, CrgAlong, CrgMode, CrgObject, CrgPose, CrgPurpose,
@@ -2485,14 +2485,27 @@ impl BakedRoad {
     }
 }
 
+/// The shortest lane section that bakes at `(x, y)`: 1 mm, or two steps of
+/// an `f32` there if longer, so its lanes' ends stay apart. That is 11 cm
+/// at 450 km from the origin. Past the range of an `f32` it is 1 mm, so the
+/// lanes bake out of range and their road is skipped.
+fn shortest_section(x: f64, y: f64) -> f64 {
+    let far = x.abs().max(y.abs());
+    match far < f64::from(f32::MAX) {
+        true => (2.0 * far * f64::from(f32::EPSILON)).max(1e-3),
+        false => 1e-3,
+    }
+}
+
 /// Bakes one `<road>`'s lanes into `out`, and adds its lane sections to
 /// `baked`. None for a road with no `<lanes>`.
 ///
 /// Each section runs from its `s` to the next section's, or the road's end.
 /// The spec requires `s`. A section without one, or with a negative one,
-/// starts at 0, as libOpenDRIVE reads it. One under 1 mm long is dropped.
-/// Exporters write many where two sections meet, which lose nothing, so only
-/// one past the road's end raises a [`Warning::LaneSectionDropped`].
+/// starts at 0, as libOpenDRIVE reads it. One shorter than
+/// [`shortest_section`] is dropped. Exporters write many where two sections
+/// meet, which lose nothing, so only one past the road's end raises a
+/// [`Warning::LaneSectionDropped`].
 fn bake_lanes(
     road: roxmltree::Node,
     baked: &mut BakedRoad,
@@ -2527,7 +2540,8 @@ fn bake_lanes(
             let s_end = explicit
                 .map_or(next, |l| (s_start + l).min(next))
                 .min(length);
-            if s_end - s_start < 1e-3 {
+            let (x, y, _) = geom_at(&baked.road.geoms, s_start).pose(s_start);
+            if s_end - s_start < shortest_section(x, y) {
                 if s_start > length + 1e-3 {
                     baked.warnings.push(Warning::LaneSectionDropped {
                         road_id: baked.road.od_id.clone(),
