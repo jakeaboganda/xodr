@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixes
+
+- A `<poly3>` or `<paramPoly3>` coefficient near the largest `f64`, such
+  as `c="1e308"`, drops its geometry, as any geometry that overflows is.
+  Before, the load panicked.
+
 ### Tooling
 
 - `eval/` writes about 11,000 maps per seed: valid roads, junctions and
