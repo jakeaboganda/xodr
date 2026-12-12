@@ -24,6 +24,7 @@ exclude = [
     "/ROADMAP*.md",
     "/benches",
     "/docs/images",
+    "/eval",
     "/examples/crg_data.sh",
     "/rust-toolchain.toml",
     "/tests",
@@ -56,9 +57,9 @@ name = "query"
 harness = false
 
 # viewer/ bakes maps for the three.js viewer, natively or as WebAssembly.
-# usd/ exports maps as OpenUSD stages.
+# usd/ exports maps as OpenUSD stages. eval/ checks generated maps.
 [workspace]
-members = ["usd", "viewer"]
+members = ["eval", "usd", "viewer"]
 # Prefer dependency versions that build on each package's rust-version, so
 # the MSRV job checks the declared MSRV rather than the newest releases.
 resolver = "3"

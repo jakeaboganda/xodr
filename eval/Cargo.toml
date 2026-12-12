@@ -1,0 +1,11 @@
+[package]
+name = "xodr-eval"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Loads generated OpenDRIVE maps and checks what the crate makes of them."
+publish = false
+
+[dependencies]
+xodr = { path = ".." }
+serde_json = "1"
