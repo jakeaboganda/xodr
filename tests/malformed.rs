@@ -58,6 +58,29 @@ fn malformed_xml_is_an_error_not_a_panic() {
 }
 
 #[test]
+fn a_doctype_loads_and_an_entity_bomb_is_an_error() {
+    let road = r#"<road id="1" length="50" junction="-1"><planView>
+        <geometry s="0" x="0" y="0" hdg="0" length="50"><line/></geometry></planView>
+        <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+        <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+        </right></laneSection></lanes></road>"#;
+    let doctype = format!(
+        r#"<?xml version="1.0"?><!DOCTYPE OpenDRIVE [<!ENTITY v "eval">]>
+        <OpenDRIVE><header vendor="&v;"/>{road}</OpenDRIVE>"#
+    );
+    let net = load_str(&doctype).expect("a doctype loads");
+    assert_eq!(net.header().vendor, "eval");
+    let entities: String = (1..10)
+        .map(|i| format!(r#"<!ENTITY e{i} "{}">"#, format!("&e{};", i - 1).repeat(10)))
+        .collect();
+    let bomb = format!(
+        r#"<!DOCTYPE OpenDRIVE [<!ENTITY e0 "lol">{entities}]>
+        <OpenDRIVE><header name="&e9;"/>{road}</OpenDRIVE>"#
+    );
+    assert!(load_str(&bomb).is_err());
+}
+
+#[test]
 fn a_road_with_no_geometry_is_skipped_rather_than_panicking() {
     // One unusable road must not cost the other 233 in a city export.
     let net = fixture("no_geometry.xodr");

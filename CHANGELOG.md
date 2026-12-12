@@ -34,6 +34,9 @@
   overflowed for a point far off the map, so `road_position` solved every
   lane, taking 79 s on a road of 3,000 lanes, and a query could return the
   farther of two roads.
+- A file with a `<!DOCTYPE>` loads, and its internal entities expand.
+  Before, it failed with "XML with DTD detected". External entities never
+  load, and an entity that expands to more than 255 others fails the load.
 
 ### Tooling
 
