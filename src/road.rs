@@ -682,9 +682,11 @@ impl GeomRec {
     /// Whether every pose along the record is finite. A curvature or
     /// coefficient near the limit of an `f64` can overflow to infinity.
     pub fn is_finite(&self) -> bool {
-        let (x, y, h) = self.pose(self.s + self.length);
-        let samples = self.samples.iter().flat_map(|&(s, x, y, h)| [s, x, y, h]);
-        samples.chain([x, y, h]).all(f64::is_finite)
+        let mut samples = self.samples.iter().flat_map(|&(s, x, y, h)| [s, x, y, h]);
+        samples.all(f64::is_finite) && {
+            let (x, y, h) = self.pose(self.s + self.length);
+            [x, y, h].into_iter().all(f64::is_finite)
+        }
     }
 
     /// Position `(x, y)` and heading at road arc-length `s` within this record.

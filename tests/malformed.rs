@@ -112,6 +112,25 @@ fn a_non_finite_coordinate_never_reaches_the_road_network() {
 }
 
 #[test]
+fn a_poly3_coefficient_that_overflows_skips_its_road_rather_than_panicking() {
+    let road = |id: u32, shape: &str| {
+        format!(
+            r#"<road length="50" id="{id}" junction="-1"><planView><geometry s="0" x="0" y="{id}0" hdg="0" length="50">{shape}</geometry></planView><lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right><lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane></right></laneSection></lanes></road>"#
+        )
+    };
+    let xml = format!(
+        "<OpenDRIVE>{}{}</OpenDRIVE>",
+        road(1, r#"<poly3 a="0" b="0" c="1e308" d="0"/>"#),
+        road(2, "<line/>")
+    );
+    let (net, provenance) = load_str_with_provenance(&xml).expect("the line road loads");
+    assert_eq!(net.lanes().len(), 1);
+    assert!(provenance
+        .warnings
+        .contains(&skipped("1", RoadSkipReason::NoGeometry)));
+}
+
+#[test]
 fn a_lane_link_to_a_nonexistent_lane_is_dropped_at_import() {
     let net = fixture("dangling_link.xodr");
     for lane in net.lanes() {
