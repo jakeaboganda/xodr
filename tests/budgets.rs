@@ -131,3 +131,28 @@ fn the_indexed_lookups_beat_the_scans_they_replaced() {
         scanned / indexed.max(f64::MIN_POSITIVE)
     );
 }
+
+/// Each lookup of a section by `s` or index scanned every section, which took
+/// about a second here in a debug build.
+#[test]
+fn a_road_position_on_a_road_of_many_lane_sections_stays_under_its_budget() {
+    let section = |s: f64| {
+        format!(
+            r#"<laneSection s="{s}"><center><lane id="0" type="none"/></center><right>
+            <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+            </right></laneSection>"#
+        )
+    };
+    let sections: String = (0..20_000).map(|i| section(0.002 * f64::from(i))).collect();
+    let xodr = format!(
+        r#"<OpenDRIVE><road id="1" length="50" junction="-1"><planView>
+        <geometry s="0" x="0" y="0" hdg="0" length="50"><line/></geometry></planView>
+        <lanes>{sections}</lanes></road></OpenDRIVE>"#
+    );
+    let net = xodr::load_str(&xodr).expect("load");
+    let start = Instant::now();
+    let at = net.road_position(Point::new(25.0, -1.5, 0.0));
+    let elapsed = start.elapsed().as_secs_f64();
+    assert!(at.is_some_and(|at| (at.s - 25.0).abs() < 1e-3));
+    assert!(elapsed < 16.0 * TICK, "took {elapsed:.3}s");
+}
