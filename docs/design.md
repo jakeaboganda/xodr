@@ -64,7 +64,7 @@ xodr = { version = "0.8", features = ["serde"] }
 ## Untrusted input
 
 - A road the importer can't read is skipped, not fatal. `load_str` errors
-  only if nothing yields a lane.
+  only if the root isn't `<OpenDRIVE>` or nothing yields a lane.
 - Non-finite numbers, such as `NaN` or `1e400`, are rejected as they're
   read.
 - A `<!DOCTYPE>` is read. Its internal entities expand, external ones never

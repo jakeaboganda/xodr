@@ -145,8 +145,8 @@ pub enum ImportError {
     /// The document is not well-formed XML.
     #[error("invalid OpenDRIVE XML: {0}")]
     Xml(#[from] roxmltree::Error),
-    /// The XML parsed, but it is not a usable map. Either it was unreadable
-    /// from disk, or it carries no lanes at all.
+    /// The XML parsed, but it is not a usable map. It was unreadable from
+    /// disk, its root is not `<OpenDRIVE>`, or it carries no lanes at all.
     #[error("malformed OpenDRIVE: {0}")]
     Malformed(String),
 }
@@ -715,6 +715,12 @@ fn bake(xml: &str, mut warnings: Vec<Warning>) -> Result<(RoadNetwork, Provenanc
     }
     let doc = parse_xml(xml)?;
     let root = doc.root_element();
+    if !root.has_tag_name("OpenDRIVE") {
+        return Err(ImportError::Malformed(format!(
+            "the root element is <{}>, not <OpenDRIVE>",
+            root.tag_name().name()
+        )));
+    }
     if let Some(unique) = without_repeated_junctions(xml, root, &mut warnings) {
         return bake(&unique, warnings);
     }

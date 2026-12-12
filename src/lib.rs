@@ -55,6 +55,7 @@
 //!
 //! | Element | Attributes read |
 //! | --- | --- |
+//! | `<OpenDRIVE>`, the root | none |
 //! | `<header>` | `revMajor`, `revMinor`, `name`, `version`, `date`, `vendor`, `north`, `south`, `east`, `west` |
 //! | `<header><geoReference>` | its text |
 //! | `<header><offset>` | `x`, `y`, `z`, `hdg` |
@@ -1052,8 +1053,9 @@
 //! # Robustness
 //!
 //! A road the importer can't read is skipped, not fatal. [`load_str`] errors
-//! only if no lane comes out. Non-finite numbers such as `NaN` and `1e400` are
-//! rejected as read, as is a number too large for the `f32` it's stored in.
+//! only if the root isn't `<OpenDRIVE>` or no lane comes out. Non-finite
+//! numbers such as `NaN` and `1e400` are rejected as read, as is a number too
+//! large for the `f32` it's stored in.
 //! A road over [`MAX_LENGTH`], or past [`MAX_BAKED_LENGTH`] of lanes in the
 //! file, is skipped with a [`Warning::RoadSkipped`].
 //!
