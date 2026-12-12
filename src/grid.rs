@@ -64,10 +64,16 @@ impl Aabb {
     /// Squared distance from `(x, y)` to this box; zero inside it. A lower
     /// bound on the distance to whatever the box contains, so a candidate
     /// whose box is already further than the best hit can be rejected without
-    /// touching its geometry.
-    pub fn dist2(&self, x: f32, y: f32) -> f32 {
-        let dx = (self.min_x - x).max(0.0).max(x - self.max_x);
-        let dy = (self.min_y - y).max(0.0).max(y - self.max_y);
+    /// touching its geometry. In `f64`, so it neither overflows nor ties
+    /// for a point far off the map.
+    pub fn dist2(&self, x: f32, y: f32) -> f64 {
+        let (x, y) = (f64::from(x), f64::from(y));
+        let dx = (f64::from(self.min_x) - x)
+            .max(0.0)
+            .max(x - f64::from(self.max_x));
+        let dy = (f64::from(self.min_y) - y)
+            .max(0.0)
+            .max(y - f64::from(self.max_y));
         dx * dx + dy * dy
     }
 }
@@ -194,19 +200,19 @@ impl Grid {
         &self,
         x: f32,
         y: f32,
-        mut consider: impl FnMut(u32, f32) -> Option<(f32, T)>,
+        mut consider: impl FnMut(u32, f64) -> Option<(f64, T)>,
     ) -> Option<T> {
         if self.cells.is_empty() || !x.is_finite() || !y.is_finite() {
             return None;
         }
         let (cx, cy) = (self.col(x) as isize, self.row(y) as isize);
-        let mut best: Option<(f32, u32, T)> = None;
+        let mut best: Option<(f64, u32, T)> = None;
         for r in 0..=self.cols.max(self.rows) as isize {
             // Cells in ring `r` or beyond sit at least `(r - 1)` whole cells
             // away from anywhere inside the query's own cell. Once the best
             // hit is nearer than that, no further ring can improve on it.
             if let Some((d2, _, _)) = &best {
-                let floor = (r - 1).max(0) as f32 * self.cell;
+                let floor = (r - 1).max(0) as f64 * f64::from(self.cell);
                 if *d2 <= floor * floor {
                     break;
                 }
@@ -215,7 +221,7 @@ impl Grid {
             for (ix, iy) in self.ring(cx, cy, r) {
                 in_bounds = true;
                 for &item in &self.cells[iy * self.cols + ix] {
-                    let ceiling = best.as_ref().map_or(f32::INFINITY, |(d2, _, _)| *d2);
+                    let ceiling = best.as_ref().map_or(f64::INFINITY, |(d2, _, _)| *d2);
                     let Some((d2, value)) = consider(item, ceiling).filter(|(d2, _)| !d2.is_nan())
                     else {
                         continue;
@@ -278,7 +284,7 @@ mod tests {
     fn nearest(grid: &Grid, ps: &[(f32, f32)], x: f32, y: f32) -> Option<usize> {
         grid.nearest(x, y, |i, _| {
             let p = ps[i as usize];
-            Some(((p.0 - x).powi(2) + (p.1 - y).powi(2), i as usize))
+            Some((f64::from((p.0 - x).powi(2) + (p.1 - y).powi(2)), i as usize))
         })
     }
 

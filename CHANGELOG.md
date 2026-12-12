@@ -29,6 +29,11 @@
 - A road's lane section is found by binary search. Before, each lookup
   scanned every section, so `road_position` on a road of 20,000 sections
   took 134 ms.
+- `road_position`, `lane_position`, `nearest_lane` and `Polyline::project`
+  compare distances in `f64`. Before, an `f32` squared distance tied or
+  overflowed for a point far off the map, so `road_position` solved every
+  lane, taking 79 s on a road of 3,000 lanes, and a query could return the
+  farther of two roads.
 
 ### Tooling
 

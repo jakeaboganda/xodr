@@ -692,9 +692,10 @@ impl LaneIndex {
     }
 }
 
-/// How far apart two points are in plan.
-fn horizontal_distance(a: Point, b: Point) -> f32 {
-    (a.x - b.x).hypot(a.y - b.y)
+/// How far apart two points are in plan, in `f64`, as
+/// [`Point::distance_squared_f64`].
+fn horizontal_distance(a: Point, b: Point) -> f64 {
+    (f64::from(a.x) - f64::from(b.x)).hypot(f64::from(a.y) - f64::from(b.y))
 }
 
 /// A non-empty `profile`, one value per centerline vertex, at `t` of the
@@ -1017,7 +1018,7 @@ impl RoadNetwork {
             Some((off.max(0.0).powi(2), item)).filter(|&(d2, _)| d2 <= best)
         })?;
         let seeded = self.footprint_position(seed, point);
-        let ceiling = seeded.map_or(f32::INFINITY, |(d2, _)| d2);
+        let ceiling = seeded.map_or(f64::INFINITY, |(d2, _)| d2);
         index.grid.nearest(point.x, point.y, |item, best| {
             if item == seed {
                 return seeded;
@@ -1141,16 +1142,16 @@ impl RoadNetwork {
     /// Where `point` projects onto `lane`'s centerline over `segments`, and
     /// how far outside the lane's reach it is in plan: past half its width
     /// and [`FOOTPRINT_MARGIN`]. A lower bound on its distance from the lane.
-    fn lane_reach(&self, lane: &Lane, segments: &Range<usize>, point: Point) -> (Projection, f32) {
+    fn lane_reach(&self, lane: &Lane, segments: &Range<usize>, point: Point) -> (Projection, f64) {
         let projection = lane.center.project_segments(point, segments.clone());
-        let reach = lane.width_at(projection.s) / 2.0 + FOOTPRINT_MARGIN;
+        let reach = f64::from(lane.width_at(projection.s) / 2.0 + FOOTPRINT_MARGIN);
         let off = horizontal_distance(point, projection.point) - reach;
         (projection, off)
     }
 
     /// The road position of `point` solved from the footprint span `item`,
     /// and its squared distance from the span's lane.
-    fn footprint_position(&self, item: u32, point: Point) -> Option<(f32, RoadPosition)> {
+    fn footprint_position(&self, item: u32, point: Point) -> Option<(f64, RoadPosition)> {
         let (lane, segments) = &self.footprints.spans[item as usize];
         let lane = &self.lanes[*lane];
         let at = self.road_lanes.get(&lane.id)?;
@@ -1173,7 +1174,7 @@ impl RoadNetwork {
             s,
             t,
         };
-        Some(((point - nearest).length_squared(), position))
+        Some((point.distance_squared_f64(nearest), position))
     }
 
     /// This network with `objects` placed on it, replacing any it had.
@@ -1613,7 +1614,7 @@ impl RoadNetwork {
                 }
             }
             Some((
-                (point - projection.point).length_squared(),
+                point.distance_squared_f64(projection.point),
                 (lane.id, projection),
             ))
         })

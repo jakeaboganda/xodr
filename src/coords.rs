@@ -87,6 +87,14 @@ impl Point {
         (other - self).length_squared()
     }
 
+    /// [`Self::distance_squared_to`] in `f64`, which neither overflows nor
+    /// ties for a point far from `other`.
+    pub(crate) fn distance_squared_f64(self, other: Self) -> f64 {
+        let [x, y, z] = [(self.x, other.x), (self.y, other.y), (self.z, other.z)]
+            .map(|(a, b)| f64::from(a) - f64::from(b));
+        x * x + y * y + z * z
+    }
+
     /// The place `t` of the way from here to `other`. `t` is not clamped.
     pub fn lerp(self, other: Self, t: f32) -> Self {
         self + (other - self) * t

@@ -144,6 +144,31 @@ fn a_point_past_the_end_of_a_road_is_held_to_its_end() {
 }
 
 #[test]
+fn a_point_far_off_the_map_finds_the_nearer_road() {
+    let road = |id: u32, x: f64| {
+        format!(
+            r#"<road id="{id}" length="50" junction="-1"><planView>
+            <geometry s="0" x="{x}" y="0" hdg="0" length="50"><line/></geometry></planView>
+            <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+            <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+            </right></laneSection></lanes></road>"#
+        )
+    };
+    let xodr = format!(
+        "<OpenDRIVE>{}{}</OpenDRIVE>",
+        road(1, 0.0),
+        road(2, 10_000.0)
+    );
+    let net = load_str(&xodr).unwrap();
+    for far in [1e9, 2e19] {
+        let at = net.road_position(Point::new(far, 0.0, 0.0)).unwrap();
+        assert_eq!(at.road, RoadId(1), "at x = {far}");
+        let (lane, _) = net.nearest_lane(Point::new(far, 0.0, 0.0)).unwrap();
+        assert_eq!(net.road_lane(lane).unwrap().road, RoadId(1), "at x = {far}");
+    }
+}
+
+#[test]
 fn a_road_point_off_the_ends_of_its_road_or_on_no_road_is_none() {
     let net = load_str(BANKED).unwrap();
     let road = net.road_by_od_id("7").unwrap().id();

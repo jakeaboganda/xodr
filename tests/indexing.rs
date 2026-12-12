@@ -11,14 +11,20 @@ use xodr::{load_file, LaneId, Point, Projection, RoadNetwork, Vector};
 const TOWN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/town07.xodr");
 
 /// What `nearest_lane` did before the index: project onto every driving lane
-/// and keep the closest in 3D, first one winning a tie.
+/// and keep the closest in 3D, by `f64` distance, first one winning a tie.
 fn scan_nearest(net: &RoadNetwork, point: Point) -> Option<(LaneId, Projection)> {
+    let d = |p: &Projection| {
+        let [x, y, z] = [
+            (point.x, p.point.x),
+            (point.y, p.point.y),
+            (point.z, p.point.z),
+        ]
+        .map(|(a, b)| f64::from(a) - f64::from(b));
+        x * x + y * y + z * z
+    };
     net.driving_lanes()
         .map(|lane| (lane.id, lane.center.project(point)))
-        .min_by(|(_, a), (_, b)| {
-            let d = |p: &Projection| (point - p.point).length_squared();
-            d(a).total_cmp(&d(b))
-        })
+        .min_by(|(_, a), (_, b)| d(a).total_cmp(&d(b)))
 }
 
 /// Query points covering the cases the grid has to get right: on the road,
