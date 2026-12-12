@@ -12,8 +12,8 @@ sample the road surface. The viewer and xodr-usd use the meshes.](data-flow.svg)
 ## Coordinate frame
 
 OpenDRIVE's own: right-handed, Z up, metres. A coordinate in the `.xodr` is
-the coordinate you get back. A left turn curves toward +Y, and `t` is
-positive to the left.
+the coordinate you get back, to an `f32`'s precision. A left turn curves
+toward +Y, and `t` is positive to the left.
 
 The `<geoReference>` and `<offset>` are kept, not applied. Applying them
 would need PROJ, and exporters disagree on the offset's sign.
@@ -32,6 +32,13 @@ Both are `#[repr(C)]` with three `f32` fields, so converting is one call:
 ```rust
 let v = glam::Vec3::from(point.to_array());
 ```
+
+An `f32` keeps about seven digits. Against the spec's formulas in `f64`,
+`eval/` measures baked points within 2 mm at 10 km from the origin, 2 cm at
+500 km, and 25 cm at a UTM northing of 5,300 km, and `nearest_lane` up to
+12 cm off a lane's own midpoint there. A map exported in projected
+coordinates loses lane-level accuracy. Export it near the origin, with the
+shift in `<header><offset>`.
 
 The only dependencies are `roxmltree`, `thiserror` and `opencrg`. No math or
 engine crate is imposed.
