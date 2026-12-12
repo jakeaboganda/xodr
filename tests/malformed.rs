@@ -696,6 +696,28 @@ fn a_lane_that_bakes_past_the_budget_skips_its_road() {
 }
 
 #[test]
+fn a_lane_whose_length_overflows_an_f32_skips_its_road() {
+    let road = |id: u32, d: &str| {
+        format!(
+            r#"<road id="{id}" length="300" junction="-1"><planView>
+            <geometry s="0" x="0" y="{id}0" hdg="0" length="300"><line/></geometry></planView>
+            <elevationProfile><elevation s="0" a="0" b="0" c="0" d="{d}"/></elevationProfile>
+            <lanes><laneSection s="0"><center><lane id="0" type="none"/></center><right>
+            <lane id="-1" type="driving"><width sOffset="0" a="3.5" b="0" c="0" d="0"/></lane>
+            </right></laneSection></lanes></road>"#
+        )
+    };
+    let xodr = format!(
+        "<OpenDRIVE><header/>{}{}</OpenDRIVE>",
+        road(1, "1e15"),
+        road(2, "0")
+    );
+    let (net, prov) = load_str_with_provenance(&xodr).unwrap();
+    assert_eq!(net.lanes().len(), 1);
+    assert_eq!(prov.warnings, [skipped("1", RoadSkipReason::OutOfRange)]);
+}
+
+#[test]
 fn an_object_too_large_for_an_f32_is_dropped() {
     let xodr = r#"<OpenDRIVE><header/><road id="1" length="50" junction="-1"><planView>
         <geometry s="0" x="0" y="0" hdg="0" length="50"><line/></geometry></planView>
