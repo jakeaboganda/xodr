@@ -3971,6 +3971,14 @@ fn place_object(node: roxmltree::Node, at: &Placement, road: &Road, out: &mut Ob
             gap: faults.gap.get(),
         });
     }
+    if !parts.iter().all(Part::is_finite) {
+        out.warnings.push(Warning::ObjectDropped {
+            road_id: road.od_id.clone(),
+            junction_id,
+            object_id: text("id"),
+        });
+        return;
+    }
     for part in parts {
         let id = ObjectId(out.baked.len());
         let (markings, marking_weights): (Vec<Marking>, Vec<RoadMarkWeight>) =
@@ -4183,6 +4191,47 @@ struct Part {
 }
 
 impl Part {
+    /// Whether every number it bakes to is finite. A size or offset too large
+    /// for an `f32`, such as `width="1e308"`, bakes to infinity.
+    fn is_finite(&self) -> bool {
+        let corners = |c: &[Corner]| c.iter().all(|c| c.base.is_finite() && c.top.is_finite());
+        let shape = match &self.shape {
+            Shape::Solid {
+                position,
+                heading,
+                pitch,
+                roll,
+                extent,
+            } => {
+                let size = match extent {
+                    Some(Extent::Box {
+                        length,
+                        width,
+                        height,
+                    }) => vec![*length, *width, *height],
+                    Some(Extent::Cylinder { radius, height }) => vec![*radius, *height],
+                    None => Vec::new(),
+                };
+                position.is_finite()
+                    && [*heading, *pitch, *roll]
+                        .into_iter()
+                        .chain(size)
+                        .all(f32::is_finite)
+            }
+            Shape::Outline {
+                corners: c, holes, ..
+            } => corners(c) && holes.iter().all(|h| corners(h)),
+            Shape::Sweep { sections, .. } => sections.iter().all(|s| corners(&[s.left, s.right])),
+            Shape::Skeleton { lines } => lines
+                .iter()
+                .flatten()
+                .all(|v| v.position.is_finite() && v.radius.is_finite()),
+        };
+        let marks = self.markings.iter().map(|(m, _)| &m.pieces);
+        let pieces = marks.chain(self.borders.iter().map(|b| &b.pieces));
+        shape && pieces.flatten().flatten().all(|p| p.is_finite())
+    }
+
     /// What baking it costs: one object, and its corners, vertices or
     /// sections, and the pieces of its borders. Its markings are counted as
     /// they are painted, in [`Faults::painted`].

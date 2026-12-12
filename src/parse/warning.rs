@@ -726,9 +726,10 @@ pub enum Warning {
         /// Its `file`. Empty if it has none.
         file: String,
     },
-    /// An `<object>` without a readable `s` or `t`, or an
-    /// `<objectReference>` without one or naming no `<object>` in the file.
-    /// The crate drops it.
+    /// An `<object>` without a readable `s` or `t`, or one with a size or
+    /// offset too large for an `f32`, such as `width="1e308"`. Or an
+    /// `<objectReference>` without `s` or `t`, or naming no `<object>` in
+    /// the file. The crate drops it.
     ObjectDropped {
         /// The `<road id>` it is on. Empty for an object of a junction.
         road_id: String,
@@ -1457,7 +1458,7 @@ impl fmt::Display for Warning {
                 object_id,
             } => write!(
                 f,
-                "{}: object {object_id:?} has no readable s or t, or names no object, dropped",
+                "{}: object {object_id:?} has no readable s or t, is too large, or names no object, dropped",
                 place(road_id, junction_id)
             ),
             Self::RepeatDropped {
