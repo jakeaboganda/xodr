@@ -7,6 +7,10 @@
 - A `<poly3>` or `<paramPoly3>` coefficient near the largest `f64`, such
   as `c="1e308"`, drops its geometry, as any geometry that overflows is.
   Before, the load panicked.
+- `MAX_BAKED_LENGTH` counts each lane as long as it bakes. Before, it
+  counted the road's length, so a lane width of `c="1e9"` on a 50 m road
+  baked a lane of 1.8e12 m, and `route` across it never returned. Its road
+  is now skipped with `RoadSkipReason::MapTooLarge`.
 
 ### Tooling
 
