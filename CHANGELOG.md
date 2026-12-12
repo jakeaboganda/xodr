@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Docs
+
+- The crate docs and `docs/design.md` say how exact an `f32` point is far
+  from the origin: within 2 mm at 10 km, 2 cm at 500 km, and 25 cm at a
+  UTM northing.
+
 ### Fixes
 
 - A `<poly3>` or `<paramPoly3>` coefficient near the largest `f64`, such

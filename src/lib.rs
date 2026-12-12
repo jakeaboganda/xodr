@@ -16,6 +16,12 @@
 //! compile. Both are `#[repr(C)]` with three `f32` fields.
 //! [`Point::to_array`] hands one to another math library.
 //!
+//! An `f32` keeps about seven digits, so a point is only as exact as its
+//! distance from the origin allows: within about 2 mm at 10 km, 2 cm at
+//! 500 km, and 25 cm at a UTM northing of 5,300 km. Queries such as
+//! [`RoadNetwork::nearest_lane`] are no more exact. Export a map near the
+//! origin, with the shift in `<header><offset>`, to keep lane accuracy.
+//!
 //! ```no_run
 //! let net = xodr::load_file("maps/town07.xodr")?;
 //! let lane = net.driving_lanes().next().expect("a driving lane");
