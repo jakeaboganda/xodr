@@ -4,6 +4,11 @@
 
 ### Tooling
 
+- `eval/` writes about 11,000 maps per seed: valid roads, junctions and
+  grids, maps at a limit, hostile attribute values, mutants of the test
+  maps and stressed XML. `sh eval/run.sh 1` loads each and reports panics,
+  hangs, broken invariants, points off the spec's formulas and missing
+  lane links.
 - The repository's Python scripts run with uv: `uv run tests/data/NAME.py`,
   `uv run usd/check.py` and so on. Each names its Python and packages in a
   `# /// script` block, so nothing is installed into the system's Python,

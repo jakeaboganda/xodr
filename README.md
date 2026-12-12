@@ -97,6 +97,8 @@ sample the road surface. The viewer and xodr-usd use the meshes.](docs/data-flow
 - [docs/support.md](docs/support.md): what the crate does with each element.
 - [docs/comparison.md](docs/comparison.md): each 1.9 element in this crate,
   esmini, libOpenDRIVE and CARLA.
+- [eval/](eval/README.md): writes thousands of maps, loads each, and
+  reports panics, hangs, broken invariants and points off the spec.
 - [CHANGELOG.md](CHANGELOG.md)
 
 The published crate has no tests or maps. Run them from a git checkout.
@@ -104,7 +106,8 @@ The published crate has no tests or maps. Run them from a git checkout.
 The Python scripts that generate the test maps and check the OpenUSD
 stages run with [uv]: `uv run tests/data/city.py`. Each names its Python
 and packages in a `# /// script` block, so nothing is installed into the
-system's Python. `viewer/run.sh` and `usd/run.sh` need uv too.
+system's Python. `viewer/run.sh`, `usd/run.sh` and `eval/run.sh` need uv
+too.
 
 [uv]: https://docs.astral.sh/uv/
 
