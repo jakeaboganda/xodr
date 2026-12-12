@@ -11,6 +11,9 @@
   counted the road's length, so a lane width of `c="1e9"` on a 50 m road
   baked a lane of 1.8e12 m, and `route` across it never returned. Its road
   is now skipped with `RoadSkipReason::MapTooLarge`.
+- An object with a size or offset too large for an `f32`, such as
+  `width="1e308"`, is dropped with `Warning::ObjectDropped`. Before, every
+  vertex of its object mesh was infinite.
 
 ### Tooling
 

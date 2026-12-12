@@ -196,7 +196,7 @@ warnings. `!w.is_ignored()` filters them out.
 | `SignalDropped` | a `<signal>` without a readable `s` or `t`, or off the ends of its road |
 | `SignalLinkDropped` | a signal's `<dependency>` or `<reference>`, a `<signalReference>` or a `<control>` naming a signal or object the load didn't bake, a junction's `<controller>` naming no controller, or a `<signalReference>` off its road |
 | `CrgDropped` | a road or junction `<CRG>` without a `file`, a stretch on the road, a `mode` the crate knows (`global` for a junction's), or a `purpose` of `elevation` or `friction`, or a road one past the 2,000 km budget |
-| `ObjectDropped` | an `<object>` without a readable `s` or `t`, or an `<objectReference>` without one or naming no object |
+| `ObjectDropped` | an `<object>` without a readable `s` or `t`, or with a size or offset too large for an `f32`, or an `<objectReference>` without `s` or `t` or naming no object |
 | `RepeatDropped` | a `<repeat>` without a readable `s`, `length` or `distance`, or with a negative one of the last two |
 | `MarkingDropped` | an object `<marking>` without a width, naming fewer than two corners or a corner no outline has, or with a `side` the crate doesn't know |
 | `StructureDropped` | a `<tunnel>` or `<bridge>` without a readable `s` or `length`, or with a negative `length` |
