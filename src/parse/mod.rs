@@ -2142,13 +2142,15 @@ fn geometry(g: roxmltree::Node) -> Option<GeomRec> {
     Some(GeomRec::new(s, x, y, hdg, length, shape)).filter(GeomRec::is_finite)
 }
 
-/// Whether every number in `lane` is finite. A coefficient too large for an
-/// `f32`, such as an elevation of `1e39`, bakes to infinity.
+/// Whether every number in `lane`, and its length, is finite. A coefficient
+/// too large for an `f32`, such as an elevation of `1e39`, bakes to
+/// infinity.
 fn finite(lane: &Lane) -> bool {
     let center = &lane.center;
     let points = center.points().iter().map(|p| p.to_array());
     let tangents = center.tangents().iter().map(|t| t.to_array());
     points.chain(tangents).flatten().all(f32::is_finite)
+        && center.length().is_finite()
         && lane.width.is_finite()
         && lane.widths.iter().chain(&lane.bank).all(|v| v.is_finite())
 }
